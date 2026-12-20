@@ -118,17 +118,62 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     return out.slice(out.indexOf(sung[0]), out.lastIndexOf(sung[sung.length - 1]) + 1);
   }
 
+  // Spoken searches often say "title by artist", "title from show" or "the lyrics to ...".
+  // LRCLIB needs every word to match, so tidy the words and try a few forms in turn.
+  // Each form can carry a check; the first result with lyrics that passes it wins.
+  const norm = t => (t || '').toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const bareTitle = x => norm((x.trackName || '').replace(/\s*[(\[][^)\]]*[)\]]/g, ''));
+  function attempts(q) {
+    const c = q.replace(/[.!?,\s]+$/, '').replace(/\s+/g, ' ').trim()
+      .replace(/^(please )?((find|show|get|search for|look up)( me)? )?(the )?(song )?(lyrics|words) (to|for|of) /i, '')
+      .replace(/ (song )?lyrics$/i, '');
+    // 1. The whole phrase is itself a song title (e.g. one with "by" or "from" in it).
+    const list = / (by|from) /i.test(c) ? [{ q: c, ok: x => bareTitle(x) === norm(c) }] : [];
+    let title = c, artist = '', show = '';
+    const by = title.match(/^(.+) by (.+)$/i);               // split at the last " by "
+    if (by) { title = by[1]; artist = by[2]; }
+    const withFrom = title;
+    const from = title.match(/^(.+) from (.+)$/i);           // split at the last " from "
+    if (from) {
+      title = from[1];
+      show = from[2]
+        .replace(/^(the )?(original )?(broadway |disney )?(musical|movie|film|show|soundtrack|play) /i, '')
+        .replace(/ (the )?(original )?(broadway )?(musical|movie|film|soundtrack|play)$/i, '');
+    }
+    const byArtist = x => norm(x.artistName).includes(norm(artist));
+    const inShow = x => [x.albumName, x.trackName, x.artistName].some(v => norm(v).includes(norm(show)));
+    // 2. Title and artist searched separately.
+    if (artist) list.push({ track_name: title, artist_name: artist, ok: byArtist });
+    // 3. Title with the show it's from: shows are usually the album.
+    if (show) list.push(
+      { track_name: title, album_name: show, ok: inShow },
+      { q: title + ' ' + show, ok: inShow },
+      { q: title, ok: inShow });
+    // 4. Looser searches as a last resort.
+    list.push({ q: c });
+    if (artist || show) list.push(
+      { q: (withFrom + ' ' + artist).trim() }, { q: withFrom },
+      { q: (title + ' ' + artist + ' ' + show).replace(/\s+/g, ' ').trim() }, { q: title });
+    return list;
+  }
+
+  let searchId = 0;
   async function search(q) {
+    const id = ++searchId;                 // a newer search replaces this one
     msg('Searching\u2026');
     try {
-      const r = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q));
-      if (!r.ok) throw new Error(r.status);
-      const list = await r.json();
-      const s = list.find(x => x.plainLyrics && x.plainLyrics.trim());
-      if (!s) return msg('No lyrics found for \u201c' + q + '\u201d. Try adding the artist.');
-      msg('');
-      show(s);
+      for (const { ok, ...params } of attempts(q)) {
+        const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params));
+        if (id !== searchId) return;
+        if (!r.ok) throw new Error(r.status);
+        const s = (await r.json()).find(x => x.plainLyrics && x.plainLyrics.trim() && (!ok || ok(x)));
+        if (id !== searchId) return;
+        if (s) { msg(''); return show(s); }
+      }
+      if (id !== searchId) return;
+      msg('No lyrics found for \u201c' + q + '\u201d. Try the title on its own, or check the spelling.');
     } catch (e) {
+      if (id !== searchId) return;
       msg('Couldn\u2019t reach the lyrics service. Check your connection and try again.');
     }
   }
@@ -280,6 +325,7 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
   });
   $('reset').addEventListener('click', () => { reset(); scrollTo(0, 0); });
   $('back').addEventListener('click', () => {
+    searchId++;
     reset();
     $('song').hidden = true;
     $('find').hidden = false;
