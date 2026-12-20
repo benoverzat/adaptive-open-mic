@@ -43,8 +43,8 @@ header .ti{flex:1;text-align:center;padding-left:120px}
 h2{font-size:30px;line-height:1.15;margin:0}
 #a{color:var(--dim);font-size:17px;margin:4px 0 0}
 #back{font-size:17px;font-weight:600;padding:10px 18px;min-height:44px;border-radius:999px;background:var(--soft);flex:none}
-.wait{position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--go);transform:scaleX(0);transform-origin:left;opacity:0}
-#ly{font-size:var(--size);line-height:1.45;text-align:center;max-width:1100px;margin:12px auto 0;overflow-wrap:anywhere}
+.wait{position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--go);transform:scaleX(0);transform-origin:left;opacity:0;pointer-events:none}
+#ly{position:relative;will-change:transform;font-size:var(--size);line-height:1.45;text-align:center;max-width:1100px;margin:12px auto 0;overflow-wrap:anywhere}
 #ly div{padding:.08em 0}
 #ly b{font-weight:800}
 #ly .gap{height:.7em;padding:0}
@@ -56,11 +56,6 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
 [data-st=paused] #pause{background:#c0392b;color:#fff}
 [data-st=idle] #pause,[data-st=idle] #reset,body:not([data-st=idle]) #go{display:none}
 
-[data-st=run] .wait,[data-st=paused] .wait{animation:fill var(--f) linear forwards}
-[data-st=run] #ly,[data-st=paused] #ly{animation:up var(--run) linear var(--delay) forwards}
-[data-st=paused] #ly,[data-st=paused] .wait{animation-play-state:paused}
-@keyframes up{to{transform:translateY(calc(-100% + var(--keep)))}}
-@keyframes fill{0%{opacity:1;transform:scaleX(0)}99.9%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
 </style>
 </head>
 <body data-st="idle">
@@ -96,19 +91,30 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
 <script>
 {
   const $ = id => document.getElementById(id);
-  const LAG = 8; // seconds to hold after the first sung line, so lines don't leave the screen early
+  // Scrolling settings
+  const LAG = 1;        // seconds the scroll trails behind the singing
+  const ANCHOR = 0.3;   // the line being sung sits this far down the space under the title
+  const BREAK = 7;      // a gap longer than this (s) is an instrumental break: hold still...
+  const LEAD = 3;       // ...then move to the next line over its last few seconds
+  const PLAIN_LAG = 8;  // songs without timestamps: hold this long, then scroll evenly
   let wake = null;
+  let timed = [];       // [{t, el}] for each sung line, when the song has timestamps
+  let dur = 240, base = 0, elapsed = 0, raf = 0;
 
   const msg = t => { $('msg').textContent = t; };
   const setState = st => { document.body.dataset.st = st; };
 
-  // First and last sung line times from LRCLIB's timed lyrics; whole song length if there are none.
-  function times(s) {
-    const t = (s.syncedLyrics || '').split(/\r?\n/)
-      .map(l => l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/))
-      .filter(m => m && m[3].trim())
-      .map(m => +m[1] * 60 + +m[2]);
-    return t.length > 1 ? [t[0], t[t.length - 1]] : [0, s.duration || 240];
+  // LRCLIB's timed lyrics as [{t, text}], or null when the song has none.
+  function parse(s) {
+    const out = [];
+    for (const l of (s.syncedLyrics || '').split(/\r?\n/)) {
+      const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
+      if (m) out.push({ t: +m[1] * 60 + +m[2], text: m[3].trim() });
+    }
+    const sung = out.filter(x => x.text);
+    if (sung.length < 2) return null;
+    // drop blank lines before the first and after the last sung line
+    return out.slice(out.indexOf(sung[0]), out.lastIndexOf(sung[sung.length - 1]) + 1);
   }
 
   async function search(q) {
@@ -129,21 +135,62 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
   function show(s) {
     $('t').textContent = s.trackName;
     $('a').textContent = s.artistName;
-    render(s.plainLyrics.trim());
-    const [f, e] = times(s);
-    const start = f > 0 ? f + LAG : 0;
-    $('wait').style.setProperty('--f', f + 's');
-    $('ly').style.setProperty('--delay', start + 's');
-    $('ly').style.setProperty('--run', Math.max(5, e - start) + 's');
+    const sync = parse(s);
+    const lines = sync || s.plainLyrics.trim().split(/\r?\n/).map(text => ({ t: null, text: text.trim() }));
+    const els = render(lines.map(x => x.text));
+    timed = sync ? lines.map((x, i) => ({ t: x.t, el: els[i] })).filter(x => x.t !== null && x.el.className !== 'gap') : [];
+    dur = s.duration || 240;
     reset();
     $('find').hidden = true;
     $('song').hidden = false;
     scrollTo(0, 0);
   }
 
+  const now = () => performance.now() / 1000;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+  // How far to move the lyrics up at song time t (seconds since Start).
+  function offset(t) {
+    const ly = $('ly');
+    const top = $('song').querySelector('header').getBoundingClientRect().bottom;
+    const room = innerHeight - top - 130;          // space between the title and the buttons
+    if (!timed.length) {                            // no timestamps: even scroll over the song
+      const p = clamp((t - PLAIN_LAG) / Math.max(5, dur - PLAIN_LAG), 0, 1);
+      return p * Math.max(0, ly.offsetHeight - 0.35 * innerHeight);
+    }
+    // Follow the lines, LAG seconds behind, gliding from each line to the next.
+    const tl = t - LAG;
+    let i = -1;
+    while (i + 1 < timed.length && timed[i + 1].t <= tl) i++;
+    let y;
+    if (i < 0) y = timed[0].el.offsetTop;
+    else if (i === timed.length - 1) y = timed[i].el.offsetTop;
+    else {
+      const a = timed[i], b = timed[i + 1];
+      let from = a.t, span = b.t - a.t;
+      if (span > BREAK) { from = b.t - LEAD; span = LEAD; }
+      y = a.el.offsetTop + clamp((tl - from) / span, 0, 1) * (b.el.offsetTop - a.el.offsetTop);
+    }
+    let x = Math.max(0, y - ANCHOR * room);
+    // Never let the line actually being sung go above the top of the lyrics area.
+    let j = -1;
+    while (j + 1 < timed.length && timed[j + 1].t <= t) j++;
+    const cur = timed[Math.max(0, j)].el.offsetTop;
+    return Math.min(x, Math.max(0, cur - 8));
+  }
+
+  function frame() {
+    const t = document.body.dataset.st === 'run' ? now() - base : elapsed;
+    const w = $('wait'), first = timed.length ? timed[0].t : 0;
+    if (first && t < first) { w.style.opacity = 1; w.style.transform = 'scaleX(' + (t / first) + ')'; }
+    else w.style.opacity = 0;
+    $('ly').style.transform = 'translateY(' + (-offset(t)).toFixed(1) + 'px)';
+    raf = requestAnimationFrame(frame);
+  }
+
   // One block per line; the first and last word of each line in bold.
-  function render(text) {
-    $('ly').replaceChildren(...text.split(/\r?\n/).map(line => {
+  function render(lines) {
+    const els = lines.map(line => {
       const d = document.createElement('div');
       const w = line.trim().split(/\s+/).filter(Boolean);
       if (!w.length) { d.className = 'gap'; return d; }
@@ -156,7 +203,9 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
         } else d.append(word);
       });
       return d;
-    }));
+    });
+    $('ly').replaceChildren(...els);
+    return els;
   }
 
   // Text size: slider plus A buttons, remembered on this device.
@@ -178,7 +227,11 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
   }
   function unlock() { try { wake?.release(); } catch (e) {} wake = null; }
 
-  function reset() { setState('idle'); $('pause').textContent = 'Pause'; unlock(); }
+  function reset() {
+    setState('idle'); $('pause').textContent = 'Pause'; unlock();
+    cancelAnimationFrame(raf); elapsed = 0;
+    $('ly').style.transform = ''; $('wait').style.opacity = 0;
+  }
 
   $('f').addEventListener('submit', e => {
     e.preventDefault();
@@ -187,9 +240,10 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     $('q').blur();
     search(q);
   });
-  $('go').addEventListener('click', () => { setState('run'); lock(); });
+  $('go').addEventListener('click', () => { scrollTo(0, 0); elapsed = 0; base = now(); setState('run'); lock(); raf = requestAnimationFrame(frame); });
   $('pause').addEventListener('click', () => {
     const paused = document.body.dataset.st === 'paused';
+    if (paused) base = now() - elapsed; else elapsed = now() - base;
     setState(paused ? 'run' : 'paused');
     $('pause').textContent = paused ? 'Pause' : 'Resume';
   });
