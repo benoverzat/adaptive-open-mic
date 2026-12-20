@@ -27,7 +27,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-off
 #find h1{font-size:52px;line-height:1.05;margin:0}
 #f{display:grid;gap:14px}
 #q{font:inherit;font-size:26px;padding:18px 20px;border-radius:18px;border:2px solid var(--soft);background:var(--bg);color:var(--ink);width:100%}
-#f button{font-size:26px;font-weight:700;padding:18px;border-radius:18px;background:var(--ink);color:var(--bg);min-height:64px}
+.row{display:flex;gap:12px}
+#mic{flex:none;width:72px;height:72px;border-radius:18px;background:var(--go);color:#fff;display:grid;place-items:center;padding:0}
+#mic svg{width:36px;height:36px}
+#mic.on{background:#c0392b;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px #c0392b33}}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none}}
+#f button[type=submit]{font-size:26px;font-weight:700;padding:18px;border-radius:18px;background:var(--ink);color:var(--bg);min-height:64px}
 .hint,#msg{font-size:17px;color:var(--dim);margin:0}
 #msg:empty{display:none}
 
@@ -63,10 +69,13 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
 <section id="find">
   <h1>Lyrics</h1>
   <form id="f">
-    <input id="q" type="search" placeholder="Song title, and artist if you like" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Song title and artist">
+    <div class="row">
+      <input id="q" type="search" placeholder="Song title, and artist if you like" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Song title and artist">
+      <button id="mic" type="button" aria-label="Say the song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg></button>
+    </div>
     <button type="submit">Find lyrics</button>
   </form>
-  <p class="hint">Tap the box, then the microphone key on the keyboard to speak.</p>
+  <p class="hint" id="hint">Tap the microphone and say the song, or type it.</p>
   <p id="msg" role="status"></p>
 </section>
 
@@ -309,8 +318,57 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     $('ly').style.transform = ''; $('wait').style.opacity = 0;
   }
 
+  // Microphone button: listen straight away, fill the box as you talk, search when you stop.
+  // Where the browser has no speech recognition, open the keyboard instead.
+  let rec = null;
+  let typed = false;
+  function stopListening() { if (rec) { typed = true; try { rec.stop(); } catch (e) {} } }
+  $('mic').addEventListener('click', () => {
+    if (rec) return stopListening();
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) {
+      $('q').focus();
+      return msg('Tap the microphone key on the keyboard to speak.');
+    }
+    let heard = '', failed = false;
+    typed = false;
+    try {
+      rec = new Rec();
+      rec.lang = navigator.language || 'en-US';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+    } catch (e) { rec = null; $('q').focus(); return msg('Tap the microphone key on the keyboard to speak.'); }
+    rec.onresult = e => {
+      heard = [...e.results].map(r => r[0].transcript).join('').trim();
+      $('q').value = heard;
+    };
+    rec.onerror = e => {
+      failed = true;
+      msg(e.error === 'not-allowed' || e.error === 'service-not-allowed'
+        ? 'Microphone access is off. Allow it for this app, or type the song.'
+        : e.error === 'no-speech' ? 'Didn\u2019t hear anything. Tap the microphone and try again.'
+        : 'Couldn\u2019t listen just now. Tap the microphone to try again, or type the song.');
+    };
+    rec.onend = () => {
+      rec = null;
+      $('mic').classList.remove('on');
+      $('mic').setAttribute('aria-label', 'Say the song');
+      if (typed) return;
+      if (!failed && heard) $('f').requestSubmit();
+      else if (!failed) msg('Didn\u2019t hear anything. Tap the microphone and try again.');
+    };
+    $('q').value = '';
+    $('q').blur();
+    $('mic').classList.add('on');
+    $('mic').setAttribute('aria-label', 'Stop listening');
+    msg('Listening\u2026 say the song, and the artist or show if you like.');
+    try { rec.start(); } catch (e) { rec.onerror({ error: 'start' }); rec.onend(); }
+  });
+
   $('f').addEventListener('submit', e => {
     e.preventDefault();
+    stopListening();
     const q = $('q').value.trim();
     if (!q) return $('q').focus();
     $('q').blur();
