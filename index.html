@@ -163,6 +163,7 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     if (artist || show) list.push(
       { q: (withFrom + ' ' + artist).trim() }, { q: withFrom },
       { q: (title + ' ' + artist + ' ' + show).replace(/\s+/g, ' ').trim() }, { q: title });
+    list.forEach(a => { a.want = norm(title); });
     return list;
   }
 
@@ -171,15 +172,25 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     const id = ++searchId;                 // a newer search replaces this one
     msg('Searching\u2026');
     try {
-      for (const { ok, ...params } of attempts(q)) {
+      // Prefer the right song with line timestamps. Failing that: the right song without
+      // them, then any version with timestamps, then anything with lyrics.
+      let rightUntimed = null, anyTimed = null, any = null;
+      for (const { ok, want, ...params } of attempts(q)) {
         const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params));
         if (id !== searchId) return;
         if (!r.ok) throw new Error(r.status);
-        const s = (await r.json()).find(x => x.plainLyrics && x.plainLyrics.trim() && (!ok || ok(x)));
+        const found = (await r.json()).filter(x => x.plainLyrics && x.plainLyrics.trim() && (!ok || ok(x)));
         if (id !== searchId) return;
-        if (s) { msg(''); return show(s); }
+        const right = found.filter(x => { const t = bareTitle(x); return t && (t.includes(want) || want.includes(t)); })
+          .sort((a, b) => (bareTitle(b) === want) - (bareTitle(a) === want));   // exact titles first
+        const best = right.find(x => parse(x));
+        if (best) { msg(''); return show(best); }
+        rightUntimed = rightUntimed || right[0] || null;
+        anyTimed = anyTimed || found.find(x => parse(x)) || null;
+        any = any || found[0] || null;
       }
-      if (id !== searchId) return;
+      const s = rightUntimed || anyTimed || any;
+      if (s) { msg(''); return show(s); }
       msg('No lyrics found for \u201c' + q + '\u201d. Try the title on its own, or check the spelling.');
     } catch (e) {
       if (id !== searchId) return;
