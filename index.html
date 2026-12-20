@@ -46,7 +46,7 @@ h2{font-size:30px;line-height:1.15;margin:0}
 .wait{position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--go);transform:scaleX(0);transform-origin:left;opacity:0;pointer-events:none}
 #ly{position:relative;will-change:transform;font-size:var(--size);line-height:1.45;text-align:center;max-width:1100px;margin:12px auto 0;overflow-wrap:anywhere}
 #ly div{padding:.08em 0}
-#ly b{font-weight:800}
+#ly .k{font-weight:800;background:#ffe14d;color:#111;border-radius:.18em;padding:0 .08em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 #ly .gap{height:.7em;padding:0}
 
 nav{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;justify-content:center;gap:10px;z-index:9}
@@ -143,6 +143,7 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     reset();
     $('find').hidden = true;
     $('song').hidden = false;
+    mark();
     scrollTo(0, 0);
   }
 
@@ -188,7 +189,7 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     raf = requestAnimationFrame(frame);
   }
 
-  // One block per line; the first and last word of each line in bold.
+  // One block per song line, each word in its own span so wrapped lines can be measured.
   function render(lines) {
     const els = lines.map(line => {
       const d = document.createElement('div');
@@ -196,11 +197,10 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
       if (!w.length) { d.className = 'gap'; return d; }
       w.forEach((word, i) => {
         if (i) d.append(' ');
-        if (i === 0 || i === w.length - 1) {
-          const b = document.createElement('b');
-          b.textContent = word;
-          d.append(b);
-        } else d.append(word);
+        const sp = document.createElement('span');
+        sp.className = 'w';
+        sp.textContent = word;
+        d.append(sp);
       });
       return d;
     });
@@ -208,12 +208,42 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     return els;
   }
 
+  // Bold and highlight the first and last word of every line as it is shown on screen,
+  // so a song line that wraps gets marks at each wrap. Bold words are wider and can
+  // change the wrapping, so repeat until it settles.
+  function mark() {
+    if ($('song').hidden) return;
+    for (let pass = 0; pass < 5; pass++) {
+      let changed = false;
+      for (const d of $('ly').children) {
+        const ws = d.getElementsByClassName('w');
+        const keep = new Set();
+        let prev = null, prevTop = null;
+        for (const w of ws) {
+          const top = w.offsetTop;
+          if (prev === null || Math.abs(top - prevTop) > 4) { keep.add(w); if (prev) keep.add(prev); }
+          prev = w; prevTop = top;
+        }
+        if (prev) keep.add(prev);
+        for (const w of ws) {
+          const k = keep.has(w);
+          if (k !== w.classList.contains('k')) { w.classList.toggle('k', k); changed = true; }
+        }
+      }
+      if (!changed) break;
+    }
+  }
+  let markQueued = 0;
+  const remark = () => { cancelAnimationFrame(markQueued); markQueued = requestAnimationFrame(mark); };
+  addEventListener('resize', remark);
+
   // Text size: slider plus A buttons, remembered on this device.
   function setSize(px) {
     px = Math.min(96, Math.max(20, Math.round(px)));
     $('sz').value = px;
     document.documentElement.style.setProperty('--size', px + 'px');
     try { localStorage.setItem('lyricsSize', px); } catch (e) {}
+    remark();
   }
   let saved = null;
   try { saved = localStorage.getItem('lyricsSize'); } catch (e) {}
