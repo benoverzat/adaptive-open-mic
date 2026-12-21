@@ -11,78 +11,148 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
-<title>Lyrics</title>
+<title>Karaoke Lyrics</title>
 <style>
-:root{color-scheme:light dark;--bg:#fbfaf7;--ink:#1b1b1b;--dim:#777;--soft:#e9e6df;--go:#1fa34a;--lag:8s;--keep:35vh;--size:40px}
-@media(prefers-color-scheme:dark){:root{--bg:#121212;--ink:#ececec;--dim:#9a9a9a;--soft:#2a2a2a}}
+:root{color-scheme:light dark;--bg:#fbfaf7;--ink:#1b1b1b;--dim:#777;--soft:#e9e6df;--go:#1fa34a;--bad:#c0392b;--size:40px}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--ink:#ececec;--dim:#9a9a9a;--soft:#2a2a2a;--bad:#ff6b5b}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);touch-action:pan-x pan-y}
 button,input,label{touch-action:manipulation}
 body{font:clamp(20px,2.6vw,26px)/1.65 -apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.3;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:3px}
 
-#find{min-height:100dvh;display:grid;place-content:center;gap:20px;padding:calc(env(safe-area-inset-top) + 24px) 24px 24px;width:min(680px,100%);margin:0 auto}
-#find h1{font-size:52px;line-height:1.05;margin:0}
-#f{display:grid;gap:14px}
-#q{font:inherit;font-size:26px;padding:18px 20px;border-radius:18px;border:2px solid var(--soft);background:var(--bg);color:var(--ink);width:100%}
+/* Home: tabs for Sign up, Line-up and Quick search */
+#home{width:min(900px,100%);margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 24px 120px}
+#home h1{font-size:44px;line-height:1.1;margin:0 0 16px}
+.tabs{display:flex;gap:6px;background:var(--soft);padding:6px;border-radius:22px;margin-bottom:28px}
+.tabs button{flex:1;background:none;padding:12px 8px;min-height:64px;border-radius:17px;font-size:21px;font-weight:700;line-height:1.2}
+.tabs button[aria-selected=true]{background:var(--bg);box-shadow:0 2px 10px #0002}
+.panel h3{font-size:30px;line-height:1.2;margin:0 0 18px}
+form{display:grid;gap:12px}
+form label{font-weight:700;margin-top:8px}
+form label span{font-weight:400;color:var(--dim)}
+.big{font:inherit;font-size:26px;padding:16px 20px;border-radius:18px;border:2px solid var(--soft);background:var(--bg);color:var(--ink);width:100%;min-height:72px}
 .row{display:flex;gap:12px}
-#mic{flex:none;width:72px;height:72px;border-radius:18px;background:var(--go);color:#fff;display:grid;place-items:center;padding:0}
-#mic svg{width:36px;height:36px}
-#mic.on{background:#c0392b;animation:pulse 1.2s ease-in-out infinite}
+.row .big{flex:1}
+.mic{flex:none;width:72px;height:72px;border-radius:18px;background:var(--go);color:#fff;display:grid;place-items:center;padding:0}
+.mic svg{width:36px;height:36px}
+.mic.on{background:var(--bad);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 12px #c0392b33}}
-@media(prefers-reduced-motion:reduce){#mic.on{animation:none}}
-#f button[type=submit]{font-size:26px;font-weight:700;padding:18px;border-radius:18px;background:var(--ink);color:var(--bg);min-height:64px}
-.hint,#msg{font-size:17px;color:var(--dim);margin:0}
-#msg:empty{display:none}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.primary{font-size:26px;font-weight:800;padding:18px;border-radius:18px;background:var(--ink);color:var(--bg);min-height:72px;margin-top:10px}
+.plain{font-size:19px;font-weight:600;padding:12px 22px;min-height:52px;border-radius:999px;background:var(--soft)}
+.hint,.msg{font-size:17px;color:var(--dim);margin:14px 0 0}
+.msg:empty{display:none}
+#suMsg{font-size:24px;font-weight:700;color:var(--go)}
+#suMsg.bad{color:var(--bad)}
 
+/* Line-up */
+#nextUp{display:block;width:100%;text-align:left;padding:22px 26px;border-radius:26px;background:var(--go);color:#fff;font-size:34px;font-weight:800;line-height:1.15;box-shadow:0 8px 30px #1fa34a55}
+#nextUp small{display:block;font-size:20px;font-weight:500;margin-top:6px;opacity:.92}
+#list,#doneList{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.e{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px 14px;padding:14px 14px 14px 10px;border-radius:20px;background:var(--soft)}
+.e .n{font-size:30px;font-weight:800;text-align:center}
+.e .nm{font-size:28px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.e .sg{font-size:20px;line-height:1.3;overflow-wrap:anywhere}
+.e .st{font-size:16px;line-height:1.35;color:var(--dim);margin-top:3px}
+.e .st.bad{color:var(--bad);font-weight:600}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:310px}
+.acts button{width:56px;height:56px;border-radius:14px;background:var(--bg);font-size:24px;font-weight:800;line-height:1;padding:0}
+.acts .play{background:var(--go);color:#fff}
+.acts .del{color:var(--bad)}
+#doneH{font-size:22px;color:var(--dim);margin:36px 0 0}
+#doneList .e{opacity:.62}
+#doneList .n{font-size:24px;color:var(--go)}
+#clear{margin-top:36px}
+#clear.arm{background:var(--bad);color:#fff}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:16px;width:max-content;max-width:calc(100% - 32px);padding:10px 10px 10px 24px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:19px;box-shadow:0 6px 24px #0004}
+#toast button{padding:10px 22px;min-height:48px;border-radius:999px;background:var(--go);color:#fff;font-weight:800;flex:none}
+
+/* Lyrics player */
 #song{padding:0 22px 200px}
-header{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 16px;padding:calc(env(safe-area-inset-top) + 16px) 0 14px;max-width:1100px;margin:0 auto}
-header .ti{flex:1;text-align:center;padding-left:120px}
-.size{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:14px}
+header{position:sticky;top:0;z-index:2;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr);align-items:start;gap:12px 16px;padding:calc(env(safe-area-inset-top) + 16px) 0 14px;max-width:1100px;margin:0 auto}
+header .ti{text-align:center}
+.size{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:14px}
 .size button{width:56px;height:56px;border-radius:16px;background:var(--soft);font-weight:800;flex:none;line-height:1}
 #smaller{font-size:20px}#bigger{font-size:32px}
-#sz{flex:1;max-width:520px;height:56px;accent-color:var(--go);background:none}
+#sz{flex:1;max-width:520px;height:56px;accent-color:var(--go);background:none;-webkit-appearance:none;appearance:none}
 #sz::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--soft)}
 #sz::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:44px;height:44px;margin-top:-16px;border-radius:50%;background:var(--go);border:4px solid #fff;box-shadow:0 2px 8px #0005}
-#sz{-webkit-appearance:none;appearance:none}
+#who{color:var(--go);font-size:26px;font-weight:800;line-height:1.2;margin:0 0 4px}
 h2{font-size:30px;line-height:1.15;margin:0}
 #a{color:var(--dim);font-size:17px;margin:4px 0 0}
-#back{font-size:17px;font-weight:600;padding:10px 18px;min-height:44px;border-radius:999px;background:var(--soft);flex:none}
+#back,#next{font-size:17px;font-weight:700;padding:10px 18px;min-height:48px;border-radius:999px;background:var(--soft);line-height:1.25;max-width:100%}
+#back{justify-self:start}
+#next{justify-self:end;background:var(--go);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wait{position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--go);transform:scaleX(0);transform-origin:left;opacity:0;pointer-events:none}
 #ly{position:relative;will-change:transform;font-size:var(--size);line-height:1.45;text-align:center;max-width:1100px;margin:12px auto 0;overflow-wrap:anywhere}
 #ly div{padding:.08em 0}
 #ly .k{font-weight:800}
 #ly .gap{height:.7em;padding:0}
+#ly .note{font-size:28px;color:var(--dim);font-weight:400}
 
-nav{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;justify-content:center;gap:10px;z-index:9}
-nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;font-weight:600;background:var(--soft);box-shadow:0 4px 18px #0003}
-#go{flex:1;max-width:680px;padding:26px 20px;border-radius:28px;background:var(--go);color:#fff;font-size:40px;font-weight:800;line-height:1.1;box-shadow:0 8px 30px #1fa34a66}
+#ctl{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;justify-content:center;gap:10px;z-index:9}
+#ctl button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;font-weight:600;background:var(--soft);box-shadow:0 4px 18px #0003}
+#ctl #go{flex:1;max-width:680px;padding:26px 20px;border-radius:28px;background:var(--go);color:#fff;font-size:40px;font-weight:800;line-height:1.1;box-shadow:0 8px 30px #1fa34a66}
 #go small{display:block;font-size:17px;font-weight:500;margin-top:6px;opacity:.9}
-[data-st=paused] #pause{background:#c0392b;color:#fff}
-[data-st=idle] #pause,[data-st=idle] #reset,body:not([data-st=idle]) #go{display:none}
-
+[data-st=paused] #pause{background:var(--bad);color:#fff}
+[data-st=idle] #pause,[data-st=idle] #reset,body:not([data-st=idle]) #go,#song.none #ctl{display:none}
 </style>
 </head>
 <body data-st="idle">
-<section id="find">
-  <h1>Lyrics</h1>
-  <form id="f">
-    <div class="row">
-      <input id="q" type="search" placeholder="Song title, and artist if you like" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Song title and artist">
-      <button id="mic" type="button" aria-label="Say the song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg></button>
-    </div>
-    <button type="submit">Find lyrics</button>
-  </form>
-  <p class="hint" id="hint">Tap the microphone and say the song, or type it.</p>
-  <p id="msg" role="status"></p>
+<section id="home">
+  <h1>Karaoke</h1>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-signup" aria-controls="p-signup">Sign up</button>
+    <button type="button" role="tab" id="tab-list" aria-controls="p-list">Line-up</button>
+    <button type="button" role="tab" id="tab-find" aria-controls="p-find">Quick search</button>
+  </div>
+
+  <div class="panel" id="p-signup" role="tabpanel" aria-labelledby="tab-signup">
+    <h3 id="suTitle">Sign up to sing</h3>
+    <form id="su" autocomplete="off">
+      <label for="sName">Your name</label>
+      <div class="row"><input class="big" id="sName" autocapitalize="words" autocorrect="off" enterkeyhint="next"><button class="mic" type="button" data-for="sName" data-say="Say your name"></button></div>
+      <label for="sTitle">Song</label>
+      <div class="row"><input class="big" id="sTitle" autocorrect="off" enterkeyhint="next"><button class="mic" type="button" data-for="sTitle" data-say="Say the song"></button></div>
+      <label for="sWho">Artist or show <span>(if you know it)</span></label>
+      <div class="row"><input class="big" id="sWho" autocorrect="off" enterkeyhint="done"><button class="mic" type="button" data-for="sWho" data-say="Say the artist or show"></button></div>
+      <button class="primary" type="submit" id="suGo">Add me to the list</button>
+      <button class="plain" type="button" id="suCancel" hidden>Cancel</button>
+    </form>
+    <p class="msg" id="suMsg" role="status"></p>
+  </div>
+
+  <div class="panel" id="p-list" role="tabpanel" aria-labelledby="tab-list" hidden>
+    <button type="button" id="nextUp" hidden></button>
+    <p class="msg" id="listMsg" role="status"></p>
+    <ol id="list"></ol>
+    <h3 id="doneH" hidden>Already sang</h3>
+    <ol id="doneList"></ol>
+    <button type="button" class="plain" id="clear" hidden>Clear the whole list</button>
+  </div>
+
+  <div class="panel" id="p-find" role="tabpanel" aria-labelledby="tab-find" hidden>
+    <form id="f">
+      <div class="row">
+        <input class="big" id="q" type="search" placeholder="Song title, and artist if you like" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Song title and artist">
+        <button class="mic" type="button" data-for="q" data-say="Say the song"></button>
+      </div>
+      <button class="primary" type="submit">Find lyrics</button>
+    </form>
+    <p class="hint">Tap the microphone and say the song, or type it.</p>
+    <p class="msg" id="msg" role="status"></p>
+  </div>
 </section>
 
 <section id="song" hidden>
   <header>
-    <div class="ti"><h2 id="t"></h2><p id="a"></p></div>
     <button id="back" type="button">New song</button>
+    <div class="ti"><p id="who" hidden></p><h2 id="t"></h2><p id="a"></p></div>
+    <button id="next" type="button" hidden></button>
     <div class="size">
       <button id="smaller" type="button" aria-label="Smaller text">A</button>
       <input id="sz" type="range" min="20" max="96" step="2" value="40" aria-label="Text size">
@@ -91,12 +161,14 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     <div class="wait" id="wait"></div>
   </header>
   <div id="ly"></div>
-  <nav>
+  <div id="ctl">
     <button id="go" type="button">&#9654; Start<small>Tap the moment the song begins</small></button>
     <button id="pause" type="button">Pause</button>
     <button id="reset" type="button">Reset</button>
-  </nav>
+  </div>
 </section>
+
+<div id="toast" role="status" hidden><span id="toastT"></span><button type="button" id="undo">Undo</button></div>
 
 <script>
 {
@@ -113,6 +185,7 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
 
   const msg = t => { $('msg').textContent = t; };
   const setState = st => { document.body.dataset.st = st; };
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   // LRCLIB's timed lyrics as [{t, text}], or null when the song has none.
   function parse(s) {
@@ -127,13 +200,18 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     return out.slice(out.indexOf(sung[0]), out.lastIndexOf(sung[sung.length - 1]) + 1);
   }
 
+  // ---------- Finding songs ----------
   // Spoken searches often say "title by artist", "title from show" or "the lyrics to ...".
   // LRCLIB needs every word to match, so tidy the words and try a few forms in turn.
-  // Each form can carry a check; the first result with lyrics that passes it wins.
+  // Each form can carry a check; results that fail it are skipped.
   const norm = t => (t || '').toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const bareTitle = x => norm((x.trackName || '').replace(/\s*[(\[][^)\]]*[)\]]/g, ''));
+  const tidy = t => t.replace(/[.!?,\s]+$/, '').replace(/\s+/g, ' ').trim();
+  const showName = s => s
+    .replace(/^(the )?(original )?(broadway |disney )?(musical|movie|film|show|soundtrack|play) /i, '')
+    .replace(/ (the )?(original )?(broadway )?(musical|movie|film|soundtrack|play)$/i, '');
   function attempts(q) {
-    const c = q.replace(/[.!?,\s]+$/, '').replace(/\s+/g, ' ').trim()
+    const c = tidy(q)
       .replace(/^(please )?((find|show|get|search for|look up)( me)? )?(the )?(song )?(lyrics|words) (to|for|of) /i, '')
       .replace(/ (song )?lyrics$/i, '');
     // 1. The whole phrase is itself a song title (e.g. one with "by" or "from" in it).
@@ -143,12 +221,7 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     if (by) { title = by[1]; artist = by[2]; }
     const withFrom = title;
     const from = title.match(/^(.+) from (.+)$/i);           // split at the last " from "
-    if (from) {
-      title = from[1];
-      show = from[2]
-        .replace(/^(the )?(original )?(broadway |disney )?(musical|movie|film|show|soundtrack|play) /i, '')
-        .replace(/ (the )?(original )?(broadway )?(musical|movie|film|soundtrack|play)$/i, '');
-    }
+    if (from) { title = from[1]; show = showName(from[2]); }
     const byArtist = x => norm(x.artistName).includes(norm(artist));
     const inShow = x => [x.albumName, x.trackName, x.artistName].some(v => norm(v).includes(norm(show)));
     // 2. Title and artist searched separately.
@@ -166,30 +239,55 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     list.forEach(a => { a.want = norm(title); });
     return list;
   }
+  // Sign-ups give the title and the artist-or-show in separate boxes.
+  function attemptsFor(title, who) {
+    title = tidy(title); who = showName(tidy(who || ''));
+    if (!who) return [{ q: title, want: norm(title) }];
+    const has = x => [x.artistName, x.albumName, x.trackName].some(v => norm(v).includes(norm(who)));
+    const list = [
+      { track_name: title, artist_name: who, ok: has },
+      { track_name: title, album_name: who, ok: has },
+      { q: title + ' ' + who, ok: has },
+      { q: title, ok: has },
+      { q: title }];
+    list.forEach(a => { a.want = norm(title); });
+    return list;
+  }
+
+  // Try each form in turn. Prefer the right song with line timestamps. Failing that: the
+  // right song without them, then any version with timestamps, then anything with lyrics.
+  // A match that passed an artist/show check beats an unchecked one.
+  // Returns the song, null when nothing was found, or undefined when stale() says to stop.
+  async function lookup(tries, stale = () => false) {
+    let rightUntimed = null, checkedUntimed = null, anyTimed = null, any = null;
+    for (const { ok, want, ...params } of tries) {
+      const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params));
+      if (stale()) return;
+      if (!r.ok) throw new Error(r.status);
+      const found = (await r.json()).filter(x => x.plainLyrics && x.plainLyrics.trim() && (!ok || ok(x)));
+      if (stale()) return;
+      const right = found.filter(x => { const t = bareTitle(x); return t && (t.includes(want) || want.includes(t)); })
+        .sort((a, b) => (bareTitle(b) === want) - (bareTitle(a) === want));   // exact titles first
+      const best = right.find(x => parse(x));
+      if (best) return !ok && checkedUntimed ? checkedUntimed : best;
+      rightUntimed = rightUntimed || right[0] || null;
+      if (ok) checkedUntimed = checkedUntimed || right[0] || null;
+      anyTimed = anyTimed || found.find(x => parse(x)) || null;
+      any = any || found[0] || null;
+    }
+    return rightUntimed || anyTimed || any;
+  }
+  // Only what the player needs, so the saved list stays small.
+  const slim = s => s && ({ trackName: s.trackName, artistName: s.artistName, albumName: s.albumName,
+    duration: s.duration, plainLyrics: s.plainLyrics, syncedLyrics: s.syncedLyrics });
 
   let searchId = 0;
   async function search(q) {
     const id = ++searchId;                 // a newer search replaces this one
     msg('Searching\u2026');
     try {
-      // Prefer the right song with line timestamps. Failing that: the right song without
-      // them, then any version with timestamps, then anything with lyrics.
-      let rightUntimed = null, anyTimed = null, any = null;
-      for (const { ok, want, ...params } of attempts(q)) {
-        const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params));
-        if (id !== searchId) return;
-        if (!r.ok) throw new Error(r.status);
-        const found = (await r.json()).filter(x => x.plainLyrics && x.plainLyrics.trim() && (!ok || ok(x)));
-        if (id !== searchId) return;
-        const right = found.filter(x => { const t = bareTitle(x); return t && (t.includes(want) || want.includes(t)); })
-          .sort((a, b) => (bareTitle(b) === want) - (bareTitle(a) === want));   // exact titles first
-        const best = right.find(x => parse(x));
-        if (best) { msg(''); return show(best); }
-        rightUntimed = rightUntimed || right[0] || null;
-        anyTimed = anyTimed || found.find(x => parse(x)) || null;
-        any = any || found[0] || null;
-      }
-      const s = rightUntimed || anyTimed || any;
+      const s = await lookup(attempts(q), () => id !== searchId);
+      if (id !== searchId) return;
       if (s) { msg(''); return show(s); }
       msg('No lyrics found for \u201c' + q + '\u201d. Try the title on its own, or check the spelling.');
     } catch (e) {
@@ -198,20 +296,261 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     }
   }
 
-  function show(s) {
-    $('t').textContent = s.trackName;
-    $('a').textContent = s.artistName;
-    const sync = parse(s);
-    const lines = sync || s.plainLyrics.trim().split(/\r?\n/).map(text => ({ t: null, text: text.trim() }));
-    const els = render(lines.map(x => x.text));
-    timed = sync ? lines.map((x, i) => ({ t: x.t, el: els[i] })).filter(x => x.t !== null && x.el.className !== 'gap') : [];
-    dur = s.duration || 240;
+  // ---------- The sign-up list, saved on this iPad ----------
+  // Each entry: {id, name, title, who, state: 'look'|'ok'|'none'|'err', song, done}
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('karaokeList') || '[]'); } catch (e) { list = []; }
+  if (!Array.isArray(list)) list = [];
+  const save = () => { try { localStorage.setItem('karaokeList', JSON.stringify(list)); } catch (e) {} };
+  const byId = id => list.find(x => x.id === id);
+  const waiting = () => list.filter(x => !x.done);
+
+  // Look up an entry's lyrics in the background; returns the updated entry.
+  const looking = new Map();
+  async function look(id) {
+    const e = byId(id);
+    if (!e) return;
+    const tok = {};
+    looking.set(id, tok);
+    e.state = 'look'; e.song = null; save(); renderList();
+    let s, state;
+    try {
+      s = await lookup(attemptsFor(e.title, e.who), () => looking.get(id) !== tok);
+      if (s === undefined) return byId(id);
+      state = s ? 'ok' : 'none';
+    } catch (err) {
+      if (looking.get(id) !== tok) return byId(id);
+      s = null; state = 'err';
+    }
+    looking.delete(id);
+    const cur = byId(id);                  // the list may have changed (undo) while looking
+    if (cur) { cur.song = slim(s); cur.state = state; save(); renderList(); }
+    return cur;
+  }
+  const relook = () => list.forEach(e => { if ((e.state === 'look' || e.state === 'err') && !looking.has(e.id)) look(e.id); });
+
+  // Undo for removing and clearing
+  let undoList = null, toastTimer = 0;
+  function toast(text, snapshot) {
+    undoList = snapshot;
+    $('toastT').textContent = text;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; undoList = null; }, 7000);
+  }
+  $('undo').addEventListener('click', () => {
+    if (undoList) { list = JSON.parse(undoList); save(); renderList(); relook(); }
+    undoList = null; $('toast').hidden = true;
+  });
+
+  function songLine(e) { return e.title + (e.who ? ' \u2014 ' + e.who : ''); }
+  function statusLine(e) {
+    if (e.state === 'look') return ['Finding the lyrics\u2026', false];
+    if (e.state === 'err') return ['Couldn\u2019t reach the lyrics service. It will try again when you play it.', true];
+    if (e.state === 'none' || !e.song) return ['No lyrics found. Tap \u270e to check the spelling.', true];
+    return ['\u2713 ' + e.song.trackName + ' \u2014 ' + e.song.artistName +
+      (parse(e.song) ? '' : ' (no timing: scrolls evenly)'), false];
+  }
+  function btn(label, aria, cls, fn, disabled) {
+    const b = mk('button', cls, label);
+    b.type = 'button'; b.setAttribute('aria-label', aria); b.disabled = !!disabled;
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function row(e, num, acts) {
+    const li = mk('li', 'e');
+    const info = mk('div');
+    const [st, bad] = statusLine(e);
+    info.append(mk('div', 'nm', e.name), mk('div', 'sg', songLine(e)), mk('div', 'st' + (bad ? ' bad' : ''), st));
+    const a = mk('div', 'acts');
+    a.append(...acts);
+    li.append(mk('div', 'n', num), info, a);
+    return li;
+  }
+  function move(e, dir) {
+    const w = waiting(), i = w.indexOf(e), other = w[i + dir];
+    if (!other) return;
+    const a = list.indexOf(e), b = list.indexOf(other);
+    [list[a], list[b]] = [list[b], list[a]];
+    save(); renderList();
+    // keep the moved person's arrow under the finger
+    const again = $('list').children[i + dir]?.querySelector(dir < 0 ? '[data-up]' : '[data-down]');
+    if (again && !again.disabled) again.focus({ preventScroll: true });
+  }
+  function remove(e) {
+    const snap = JSON.stringify(list);
+    looking.delete(e.id);
+    list = list.filter(x => x !== e);
+    save(); renderList();
+    toast('Removed ' + e.name + '.', snap);
+  }
+
+  function renderList() {
+    const w = waiting(), d = list.filter(x => x.done);
+    $('tab-list').textContent = w.length ? 'Line-up (' + w.length + ')' : 'Line-up';
+    const nu = $('nextUp');
+    nu.hidden = !w.length;
+    if (w.length) {
+      nu.replaceChildren('\u25b6 Next up: ' + w[0].name, mk('small', '', songLine(w[0])));
+      nu.setAttribute('aria-label', 'Show lyrics for ' + w[0].name + ', ' + songLine(w[0]));
+    }
+    $('listMsg').textContent = list.length ? '' : 'No one has signed up yet. People can add themselves on the Sign up tab.';
+    $('list').replaceChildren(...w.map((e, i) => {
+      const up = btn('\u2191', 'Move ' + e.name + ' up', '', () => move(e, -1), i === 0);
+      const down = btn('\u2193', 'Move ' + e.name + ' down', '', () => move(e, 1), i === w.length - 1);
+      up.dataset.up = ''; down.dataset.down = '';
+      return row(e, i + 1, [
+        btn('\u25b6', 'Show lyrics for ' + e.name, 'play', () => play(e.id)),
+        up, down,
+        btn('\u270e', 'Change ' + e.name + '\u2019s sign-up', '', () => startEdit(e.id)),
+        btn('\u2715', 'Remove ' + e.name, 'del', () => remove(e))]);
+    }));
+    $('doneH').hidden = !d.length;
+    $('doneList').replaceChildren(...d.map(e => row(e, '\u2713', [
+      btn('\u25b6', 'Show lyrics for ' + e.name + ' again', 'play', () => play(e.id)),
+      btn('\u21ba', 'Put ' + e.name + ' back in the line-up', '', () => { e.done = false; save(); renderList(); }),
+      btn('\u2715', 'Remove ' + e.name, 'del', () => remove(e))])));
+    $('clear').hidden = !list.length;
+    updateNext();
+  }
+
+  // Clear: tap twice, and it can still be undone.
+  let clearTimer = 0;
+  $('clear').addEventListener('click', () => {
+    const c = $('clear');
+    if (!c.classList.contains('arm')) {
+      c.classList.add('arm'); c.textContent = 'Tap again to clear everyone';
+      clearTimer = setTimeout(() => { c.classList.remove('arm'); c.textContent = 'Clear the whole list'; }, 4000);
+      return;
+    }
+    clearTimeout(clearTimer);
+    c.classList.remove('arm'); c.textContent = 'Clear the whole list';
+    const snap = JSON.stringify(list);
+    looking.clear(); list = []; save(); renderList();
+    toast('List cleared.', snap);
+  });
+  $('nextUp').addEventListener('click', () => { const w = waiting(); if (w.length) play(w[0].id); });
+
+  // ---------- Sign up and editing ----------
+  let editing = null;
+  const suMsg = (t, bad) => { $('suMsg').textContent = t; $('suMsg').classList.toggle('bad', !!bad); };
+  function startEdit(id) {
+    const e = byId(id);
+    if (!e) return;
+    setTab('signup');
+    editing = id;
+    $('sName').value = e.name; $('sTitle').value = e.title; $('sWho').value = e.who;
+    $('suTitle').textContent = 'Change ' + e.name + '\u2019s sign-up';
+    $('suGo').textContent = 'Save changes';
+    $('suCancel').hidden = false;
+    suMsg('');
+  }
+  function endEdit() {
+    editing = null;
+    $('su').reset();
+    $('suTitle').textContent = 'Sign up to sing';
+    $('suGo').textContent = 'Add me to the list';
+    $('suCancel').hidden = true;
+  }
+  $('suCancel').addEventListener('click', () => { endEdit(); suMsg(''); setTab('list'); });
+  // Enter moves to the next box
+  $('sName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('sTitle').focus(); } });
+  $('sTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('sWho').focus(); } });
+  $('su').addEventListener('submit', ev => {
+    ev.preventDefault();
+    stopListening();
+    const name = $('sName').value.trim(), title = $('sTitle').value.trim(), who = $('sWho').value.trim();
+    if (!name) { suMsg('Please add your name.', true); return $('sName').focus(); }
+    if (!title) { suMsg('Please add the song.', true); return $('sTitle').focus(); }
+    document.activeElement?.blur();
+    if (editing) {
+      const e = byId(editing);
+      endEdit();
+      if (!e) return setTab('list');
+      const changed = e.title !== title || e.who !== who;
+      Object.assign(e, { name, title, who });
+      save(); renderList();
+      if (changed) look(e.id);
+      suMsg('');
+      return setTab('list');
+    }
+    const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, title, who, state: 'look', song: null, done: false };
+    list.push(e);
+    save(); renderList(); look(e.id);
+    $('su').reset();
+    suMsg('Thanks, ' + name + '! You\u2019re number ' + waiting().length + ' in line.');
+  });
+
+  // ---------- Tabs ----------
+  function setTab(name) {
+    if (editing && name !== 'signup') endEdit();
+    for (const t of ['signup', 'list', 'find']) {
+      $('p-' + t).hidden = t !== name;
+      $('tab-' + t).setAttribute('aria-selected', t === name);
+    }
+    if (name !== 'signup') suMsg('');
+    try { localStorage.setItem('karaokeTab', name); } catch (e) {}
+  }
+  for (const t of ['signup', 'list', 'find']) $('tab-' + t).addEventListener('click', () => { stopListening(); setTab(t); });
+
+  // ---------- The lyrics player ----------
+  let current = null;                      // id of the line-up entry on screen, if any
+  function show(s, e, note) {
+    current = e ? e.id : null;
+    $('who').hidden = !e;
+    $('who').textContent = e ? e.name : '';
+    $('t').textContent = s ? s.trackName : e.title;
+    $('a').textContent = s ? s.artistName : e.who;
+    $('back').textContent = e ? '\u2190 Line-up' : '\u2190 New song';
+    $('song').classList.toggle('none', !s);
+    if (s) {
+      const sync = parse(s);
+      const lines = sync || s.plainLyrics.trim().split(/\r?\n/).map(text => ({ t: null, text: text.trim() }));
+      const els = render(lines.map(x => x.text));
+      timed = sync ? lines.map((x, i) => ({ t: x.t, el: els[i] })).filter(x => x.t !== null && x.el.className !== 'gap') : [];
+      dur = s.duration || 240;
+    } else {
+      $('ly').replaceChildren(mk('div', 'note', note));
+      timed = [];
+    }
     reset();
-    $('find').hidden = true;
+    $('home').hidden = true;
     $('song').hidden = false;
+    updateNext();
     mark();
     scrollTo(0, 0);
   }
+  // Show a line-up entry's lyrics, finding them first if needed.
+  async function play(id) {
+    stopListening();
+    let e = byId(id);
+    if (!e) return;
+    if (e.song) return show(e.song, e);
+    if (e.state === 'none') return show(null, e, 'No lyrics were found for this song. Go back to the line-up and tap \u270e to check the spelling.');
+    show(null, e, 'Finding the lyrics\u2026');
+    e = looking.has(id) ? await waitFor(id) : await look(id);
+    if (current !== id || $('song').hidden) return;
+    if (e && e.song) show(e.song, e);
+    else show(null, e || { name: '', title: '', who: '' }, e && e.state === 'err'
+      ? 'Couldn\u2019t reach the lyrics service. Check the connection, then go back and try again.'
+      : 'No lyrics were found for this song. Go back to the line-up and tap \u270e to check the spelling.');
+  }
+  // Wait for a background lookup that is already running.
+  const waitFor = id => new Promise(res => { const t = setInterval(() => { if (!looking.has(id)) { clearInterval(t); res(byId(id)); } }, 200); });
+
+  function updateNext() {
+    // the person after this one in line (or the first in line, if this one already sang)
+    const w = waiting(), i = w.findIndex(x => x.id === current);
+    const n = current ? (i >= 0 ? w[i + 1] : w[0]) : null;
+    $('next').hidden = !n;
+    if (n) { $('next').textContent = 'Next: ' + n.name + ' \u25b6'; $('next').dataset.id = n.id; }
+  }
+  $('next').addEventListener('click', () => {
+    const cur = byId(current);
+    if (cur && document.body.dataset.st !== 'idle') { cur.done = true; save(); renderList(); }
+    reset();
+    play($('next').dataset.id);
+  });
 
   const now = () => performance.now() / 1000;
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -263,10 +602,7 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
       if (!w.length) { d.className = 'gap'; return d; }
       w.forEach((word, i) => {
         if (i) d.append(' ');
-        const sp = document.createElement('span');
-        sp.className = 'w';
-        sp.textContent = word;
-        d.append(sp);
+        d.append(mk('span', 'w', word));
       });
       return d;
     });
@@ -329,54 +665,63 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     $('ly').style.transform = ''; $('wait').style.opacity = 0;
   }
 
-  // Microphone button: listen straight away, fill the box as you talk, search when you stop.
+  // ---------- Microphone buttons ----------
+  // Listen straight away and fill the box as you talk. In Quick search, search when you stop.
   // Where the browser has no speech recognition, open the keyboard instead.
+  const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg>';
   let rec = null;
-  let typed = false;
-  function stopListening() { if (rec) { typed = true; try { rec.stop(); } catch (e) {} } }
-  $('mic').addEventListener('click', () => {
-    if (rec) return stopListening();
+  function stopListening() { if (rec) { rec.stopped = true; try { rec.stop(); } catch (e) {} } }
+  for (const b of document.querySelectorAll('.mic')) {
+    b.innerHTML = MIC;
+    b.setAttribute('aria-label', b.dataset.say);
+    b.addEventListener('click', () => listen(b));
+  }
+  function listen(b) {
+    if (rec) { const was = rec.button; stopListening(); if (was === b) return; }
+    const input = $(b.dataset.for), isFind = b.dataset.for === 'q';
+    const say = isFind ? msg : t => suMsg(t, !!t);
     const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Rec) {
-      $('q').focus();
-      return msg('Tap the microphone key on the keyboard to speak.');
-    }
-    let heard = '', failed = false;
-    typed = false;
+    const keyboard = () => { input.focus(); say('Tap the microphone key on the keyboard to speak.'); };
+    if (!Rec) return keyboard();
+    let heard = '', failed = false, r;
     try {
-      rec = new Rec();
-      rec.lang = navigator.language || 'en-US';
-      rec.interimResults = true;
-      rec.continuous = false;
-      rec.maxAlternatives = 1;
-    } catch (e) { rec = null; $('q').focus(); return msg('Tap the microphone key on the keyboard to speak.'); }
-    rec.onresult = e => {
-      heard = [...e.results].map(r => r[0].transcript).join('').trim();
-      $('q').value = heard;
+      r = new Rec();
+      r.lang = navigator.language || 'en-US';
+      r.interimResults = true;
+      r.continuous = false;
+      r.maxAlternatives = 1;
+    } catch (e) { return keyboard(); }
+    rec = r; r.button = b;
+    r.onresult = e => {
+      heard = [...e.results].map(x => x[0].transcript).join('').trim();
+      input.value = heard;
     };
-    rec.onerror = e => {
+    r.onerror = e => {
       failed = true;
-      msg(e.error === 'not-allowed' || e.error === 'service-not-allowed'
-        ? 'Microphone access is off. Allow it for this app, or type the song.'
+      say(e.error === 'not-allowed' || e.error === 'service-not-allowed'
+        ? 'Microphone access is off. Allow it for this app, or type instead.'
         : e.error === 'no-speech' ? 'Didn\u2019t hear anything. Tap the microphone and try again.'
-        : 'Couldn\u2019t listen just now. Tap the microphone to try again, or type the song.');
+        : 'Couldn\u2019t listen just now. Tap the microphone to try again, or type instead.');
     };
-    rec.onend = () => {
-      rec = null;
-      $('mic').classList.remove('on');
-      $('mic').setAttribute('aria-label', 'Say the song');
-      if (typed) return;
-      if (!failed && heard) $('f').requestSubmit();
-      else if (!failed) msg('Didn\u2019t hear anything. Tap the microphone and try again.');
+    r.onend = () => {
+      if (rec === r) rec = null;
+      b.classList.remove('on');
+      b.setAttribute('aria-label', b.dataset.say);
+      if (failed) return;
+      if (r.stopped) { if (heard && !rec) say(''); return; }   // stopped by a tap: keep what was heard
+      if (!heard) return say('Didn\u2019t hear anything. Tap the microphone and try again.');
+      if (isFind) $('f').requestSubmit(); else say('');
     };
-    $('q').value = '';
-    $('q').blur();
-    $('mic').classList.add('on');
-    $('mic').setAttribute('aria-label', 'Stop listening');
-    msg('Listening\u2026 say the song, and the artist or show if you like.');
-    try { rec.start(); } catch (e) { rec.onerror({ error: 'start' }); rec.onend(); }
-  });
+    input.value = '';
+    input.blur();
+    b.classList.add('on');
+    b.setAttribute('aria-label', 'Stop listening');
+    if (isFind) msg('Listening\u2026 say the song, and the artist or show if you like.');
+    else { $('suMsg').classList.remove('bad'); $('suMsg').textContent = 'Listening\u2026'; }
+    try { r.start(); } catch (e) { r.onerror({ error: 'start' }); r.onend(); }
+  }
 
+  // ---------- Buttons ----------
   $('f').addEventListener('submit', e => {
     e.preventDefault();
     stopListening();
@@ -385,7 +730,11 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
     $('q').blur();
     search(q);
   });
-  $('go').addEventListener('click', () => { scrollTo(0, 0); elapsed = 0; base = now(); setState('run'); lock(); raf = requestAnimationFrame(frame); });
+  $('go').addEventListener('click', () => {
+    scrollTo(0, 0); elapsed = 0; base = now(); setState('run'); lock(); raf = requestAnimationFrame(frame);
+    const e = byId(current);                // starting a line-up song counts as singing it
+    if (e && !e.done) { e.done = true; save(); renderList(); }
+  });
   $('pause').addEventListener('click', () => {
     const paused = document.body.dataset.st === 'paused';
     if (paused) base = now() - elapsed; else elapsed = now() - base;
@@ -396,10 +745,13 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
   $('back').addEventListener('click', () => {
     searchId++;
     reset();
+    const fromList = !!current;
+    current = null;
     $('song').hidden = true;
-    $('find').hidden = false;
-    $('q').select();
-    $('q').focus();
+    $('home').hidden = false;
+    scrollTo(0, 0);
+    if (fromList) setTab('list');
+    else { setTab('find'); $('q').select(); $('q').focus(); }
   });
   // No zooming: iPadOS can ignore the viewport setting, so also block the pinch
   // gesture. Double-tap zoom is off through touch-action in the CSS, which still
@@ -411,6 +763,13 @@ nav button{padding:14px 28px;min-height:52px;border-radius:999px;font-size:18px;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && document.body.dataset.st === 'run') lock();
   });
+
+  // Start where the host left off.
+  let tab = 'signup';
+  try { tab = localStorage.getItem('karaokeTab') || 'signup'; } catch (e) {}
+  setTab(['signup', 'list', 'find'].includes(tab) ? tab : 'signup');
+  renderList();
+  relook();
 }
 </script>
 </body>
