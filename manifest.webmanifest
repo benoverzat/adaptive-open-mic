@@ -1,6 +1,6 @@
 {
-  "name": "Lyrics",
-  "short_name": "Lyrics",
+  "name": "Adaptive Open Mic",
+  "short_name": "Open Mic",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
