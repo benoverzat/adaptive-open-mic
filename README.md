@@ -1,4 +1,4 @@
-# Karaoke Lyrics
+# Adaptive Open Mic
 
 A full-screen, ad-free karaoke lyrics app for iPad.
 
